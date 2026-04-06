@@ -1,0 +1,48 @@
+version: "3.9"
+
+# ── Staging / EC2 production stack ────────────────────────────────────────────
+# Runs Next.js app + Nginx reverse proxy together
+# Usage: docker compose -f docker-compose.stage.yml up -d --build
+# ──────────────────────────────────────────────────────────────────────────────
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nextjs_app
+    restart: unless-stopped
+    expose:
+      - "3000"               # Only exposed internally; Nginx handles public traffic
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: nginx_proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro   # Place SSL certs here (Let's Encrypt)
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge

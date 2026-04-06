@@ -1,0 +1,27 @@
+version: "3.9"
+
+# ── Local development ──────────────────────────────────────────────────────────
+# Usage: docker compose up --build
+# App available at http://localhost:3000
+# ──────────────────────────────────────────────────────────────────────────────
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner         # Use the final production stage
+    container_name: nextjs_app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env                 # Copy .env.example → .env before running
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
